@@ -1,0 +1,9 @@
+Splunk SOAR ServiceNow
+Copyright (c) 2016-2025 Splunk Inc.
+
+Third-party Software Attributions:
+
+Library: python-magic
+Version: 0.4.18
+License: MIT
+Copyright 2001-2014 Adam Hupp
