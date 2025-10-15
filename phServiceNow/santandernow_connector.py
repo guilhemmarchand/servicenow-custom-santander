@@ -22,6 +22,7 @@ try:
 except:
     pass
 import ast
+import codecs
 import json
 import re
 import sys
@@ -927,34 +928,11 @@ class ServicenowConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, SERVICENOW_ERROR_ONE_PARAM_REQ)
 
         if short_desc:
-            data.update(
-                {
-                    "short_description": short_desc.replace("\\n", "\n")
-                    .replace("\\t", "\t")
-                    .replace("\\'", "'")
-                    .replace('\\"', '"')
-                    .replace("\\a", "\a")
-                    .replace("\\b", "\b")
-                }
-            )
+            data.update({"short_description": codecs.decode(short_desc, "unicode_escape")})
 
         if desc:
-            json_description = param.get(SERVICENOW_JSON_DESCRIPTION, "")
-            data.update(
-                {
-                    "description": "{0}\n\n{1}{2}".format(
-                        json_description.replace("\\n", "\n")
-                        .replace("\\r", "\r")
-                        .replace("\\t", "\t")
-                        .replace("\\'", "'")
-                        .replace('\\"', '"')
-                        .replace("\\a", "\a")
-                        .replace("\\b", "\b"),
-                        SERVICENOW_TICKET_FOOTNOTE,
-                        self.get_container_id(),
-                    )
-                }
-            )
+            json_description = codecs.decode(param.get(SERVICENOW_JSON_DESCRIPTION, ""), "unicode_escape")
+            data.update({"description": f"{json_description}\n\n{SERVICENOW_TICKET_FOOTNOTE}{self.get_container_id()}"})
         elif fields and "description" in fields:
             field_description = fields.get(SERVICENOW_JSON_DESCRIPTION, "")
             data.update({"description": "{0}\n\n{1}{2}".format(field_description, SERVICENOW_TICKET_FOOTNOTE, self.get_container_id())})
@@ -976,7 +954,8 @@ class ServicenowConnector(BaseConnector):
         if vault_ids:
             ret_val = self._handle_multiple_attachements(action_result, table, created_ticket_id, vault_ids)
             if phantom.is_fail(ret_val):
-                return action_result.get_status()
+                action_result.append_to_message("Successfully created the ticket, but failed to add attachment(s)")
+                return action_result.set_status(phantom.APP_ERROR)
 
         ret_val = self._get_ticket_details(action_result, param.get(SERVICENOW_JSON_TABLE, SERVICENOW_DEFAULT_TABLE), created_ticket_id)
 
@@ -1061,6 +1040,7 @@ class ServicenowConnector(BaseConnector):
         action_result.update_summary({"successfully_added_attachments_count": attachment_count})
         if vault_error:
             action_result.update_summary({"vault_failure_details": vault_error})
+            return phantom.APP_ERROR
 
         return phantom.APP_SUCCESS
 
@@ -1210,7 +1190,8 @@ class ServicenowConnector(BaseConnector):
         if vault_ids:
             ret_val = self._handle_multiple_attachements(action_result, table, ticket_id, vault_ids)
             if phantom.is_fail(ret_val):
-                return action_result.get_status()
+                action_result.append_to_message("Successfully updated the ticket, but failed to add attachment(s)")
+                return action_result.set_status(phantom.APP_ERROR)
 
         ret_val = self._get_ticket_details(action_result, table, ticket_id)
 
@@ -1350,6 +1331,7 @@ class ServicenowConnector(BaseConnector):
 
         payload["sysparm_offset"] = SERVICENOW_DEFAULT_OFFSET
         payload["sysparm_limit"] = min(limit, SERVICENOW_DEFAULT_LIMIT)
+        total_item_count = 0
 
         while True:
             ret_val, items = self._make_rest_call_helper(action_result, endpoint, auth=auth, headers=headers, params=payload)
