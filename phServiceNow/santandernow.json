@@ -9,7 +9,7 @@
     "license": "Copyright (c) CIOA, 2025",
     "type": "ticketing",
     "main_module": "santandernow_connector.py",
-    "app_version": "1.0.13",
+    "app_version": "1.0.14",
     "min_phantom_version": "6.3.0",
     "app_wizard_version": "1.0.0",
     "python_version": "3.9, 3.13",

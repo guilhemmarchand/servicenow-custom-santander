@@ -3,6 +3,7 @@
 ## Summary
 - Ported upstream fixes (2.6.4, 2.6.7) to custom connector without altering custom actions or auth.
 - Python 3.13 compatibility preserved.
+- Bump `app_version` to 1.0.14.
 
 ## Changes
 - Unicode decoding for `short_description` and `description` in `create_ticket`.
